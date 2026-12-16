@@ -125,10 +125,12 @@ workrally generate music --prompt "摇滚吉他" --model <id> --lyrics-mode none
 workrally generate music --prompt "流行" --model <id> --lyrics-mode input --lyrics "啦啦啦" --poll
 # MiniMax 音频模型不要传 --ref-audios；动态音色参数从模型 fields 获取后用 --audio-fields JSON 传入
 
-# === 混元 3D 模型（对齐 Web 关键帧混元3D，不是世界生成/贴图）===
-workrally generate 3d --asset-id <参考图asset_id> --poll
-# 须先 asset search / asset create 得到 asset_id；模型固定 hunyuan-3d-v3.0
-# ⚠️ --project-id 是短番项目ID，不是画布ID
+# === 图生 3D 模型（单图 / 多图，对齐 Web 无限画布 3D 建模）===
+workrally generate 3d-models                  # 查看单图 single_models / 多图 multi_models 与视角槽位
+workrally generate 3d --model <single_model_id> --asset-id <参考图asset_id> --poll
+workrally generate 3d --model <multi_model_id> --ref-views '{"front":"a1","back":"a2","left":"a3","right":"a4"}' --poll
+# ⚠️ 混元 v3.0/v3.1/v3.6 单图与多图 model_id 不同，不可混用；多图 front 正视图必填，Tripo 至少 2 张，混元 V3.6 支持 8 视图
+# ⚠️ --project-id 是画布ID（自动创建 3D object 占位节点），--short-series-project-id 是短番项目ID
 
 # === 视频提示词优化（gen_content，产物是文本不是视频）===
 workrally generate content-models             # 查看可用模型（必须先调用！严禁硬编码 MiniMax H3 等 ID）
@@ -229,7 +231,7 @@ workrally shotlist get-result --story-id <sid> --type audio --watch
 ## ⚠️ 重要规则
 
 1. **前端链接必须用 `workrally url build` 生成**，严禁自行拼接 URL
-2. **模型 ID 必须动态获取**：`image-models` / `video-models` / `audio-models` / `content-models`，严禁猜测或硬编码。场次批量制作使用 `shotlist models`；音频模型返回的 `capabilities/fields/restrictions` 也应一并用于配置。混元 3D 固定 hunyuan-3d-v3.0，只需 `--asset-id`
+2. **模型 ID 必须动态获取**：`image-models` / `video-models` / `audio-models` / `3d-models` / `content-models`，严禁猜测或硬编码。场次批量制作使用 `shotlist models`；音频/3D 模型返回的 `fields`/`restrictions`/`view_slots` 也应一并用于配置（混元 3D 单图与多图 `model_id` 不同）
 3. **`canvas` ≠ `project`**：画布用 `canvas`，项目用 `project`，两者 ID 不能互换
 4. **`build-draft` 实时协同**：写入后所有在线用户立即看到变更，默认增量合并（只传变更节点），支持多人并发安全操作
 5. **`build-draft` 节点校验**：8种节点类型各有必填字段，详见 [`canvas-guide.md`](references/canvas-guide.md)

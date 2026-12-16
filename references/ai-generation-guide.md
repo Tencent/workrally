@@ -281,16 +281,28 @@ workrally generate music --prompt "流行" --model <id> --lyrics-mode input --ly
 
 ---
 
-## 3.6 混元 3D 模型生成
+## 3.6 图生 3D 模型生成（单图 / 多图）
 
-对齐 Web 关键帧结果里的混元 3D（`usePose` / `hunyuan3d`）。**不是** 3D 世界，也不是模型贴图。输入是已入库参考图 `asset_id`，模型固定 `hunyuan-3d-v3.0`。
+对齐 Web 无限画布「3D 建模」（`Model3dGeneratorNode`）与工具箱 3D 建模，走 `TaskGateway.BatchSubmitTask`（`reference_to_3d`），支持混元 3D（v3.0/v3.1/v3.6）、Tripo（v2.5/v3.0/v3.1）、Meshy 等动态下发模型。**不是** 3D 世界，也不是模型贴图。
 
 ```bash
+# 1. 动态获取单图 / 多图模型列表、视角槽位与高级参数
+workrally generate 3d-models -o json
+
+# 2. 检索已入库参考图 asset_id（不能传 URL）
 workrally asset search --project-id <id> --type image -o json
-workrally generate 3d --asset-id <asset_id> --poll
+
+# 3a. 单图生 3D
+workrally generate 3d --mode single --model <single_model_id> --asset-id <asset_id> --poll
+
+# 3b. 多图（多视角）生 3D（front 正视图必填；Tripo 至少 2 张；混元 V3.6 支持 8 视图，其余支持 4 视图）
+workrally generate 3d --mode multi --model <multi_model_id> \
+  --ref-views '{"front":"a1","back":"a2","left":"a3","right":"a4"}' --poll
 ```
 
-成功后用 `generate task` 读 `output_assets` / `output_products`（网格模型 URL）。`--project-id` 是短番项目 ID。
+- ⚠️ **混元 3D 单图与多图的 `model_id` 不同**，请严格从 `single_models` / `multi_models` 分别取值，不可混用。
+- 传入 `--project-id`（画布 ID）自动创建 3D `object` 占位节点；短番项目 ID 传 `--short-series-project-id`。
+- 成功后用 `generate task` 读 `output_assets`（包含 `preview_url` / `model_urls` / `download_url`）。
 
 ---
 
