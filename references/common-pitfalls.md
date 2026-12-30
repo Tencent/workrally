@@ -319,6 +319,8 @@ VideoEdit 只传了 `--origin-video`，参考图写在提示词里，或把图�
 | "创建一个画板放三张图" | `canvas build-draft` (一次传画板+3个子节点) |
 | "删除画布上的某个节点" | `canvas build-draft --delete-node-ids "node_id"` |
 | "清空整个画布" | `canvas build-draft --nodes '[]' --mode overwrite` |
+| "把画布上两个节点连起来" | `canvas get` 拿节点 ID → `canvas connect --source --target` |
+| "断开画布连线" | `canvas disconnect --source --target` |
 | "查看角色的 LoRA 版本" | `material get` → `role get` |
 | "搜索项目中的视频素材" | `asset search --project-id <id>` |
 

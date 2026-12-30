@@ -27,6 +27,7 @@
 | "在画布上生成图片" | 画布 + AI 生成 | `workrally generate image --project-id <画布ID>` |
 | "上传到项目" | 仅入媒资库 | `upload` → `asset create` |
 | "在画布上展示素材" | 需要 build-draft | `upload` → `asset create` → `canvas build-draft` |
+| "把图片连到视频生成器" | 已有节点连线 | `canvas get` → `canvas connect --source --target` |
 
 ---
 
@@ -222,9 +223,35 @@
 
 ---
 
-## 4. build-draft 操作模式
+## 4. 节点连线
 
-### 4.1 增量合并（默认模式）
+连线只作用于**已有节点**，不会新建节点。先 `workrally canvas get <canvas_id> -o json`，用返回的结构化图里的节点 ID，不要根据标题猜。
+
+```bash
+# 单条连线
+workrally canvas connect <canvas_id> --source <上游节点ID> --target <下游节点ID>
+
+# 多产物节点（生成器 / 工作流 / 视频处理）指定产物槽
+workrally canvas connect <canvas_id> --source <生成器ID> --target <下游节点ID> --source-slot <产物槽>
+
+# 一次连多条
+workrally canvas connect <canvas_id> --connections '[{"source":"n1","target":"n2"},{"source":"n3","target":"n2"}]'
+
+# 断线，并撤下该连线填入的参考素材
+workrally canvas disconnect <canvas_id> --source <上游节点ID> --target <下游节点ID>
+```
+
+规则与 MCP `canvas_connect_nodes` / `canvas_disconnect_nodes` 相同：
+- 连上后会把上游已有素材填进目标节点参考槽
+- 上游还在生成中则先连线，返回 pending；生成完成后 `workrally generate task <task_id> --canvas-id <canvas_id>` 会自动补填
+- 自连、重复、类型不匹配、超出当前模型素材上限会被拒绝
+- 断线仅在用户明确要求断开时使用；多产物节点有多条连线时必须传 `--source-slot`
+
+---
+
+## 5. build-draft 操作模式
+
+### 5.1 增量合并（默认模式）
 
 ```bash
 workrally canvas build-draft <canvas_id> --nodes '[...]'
@@ -235,7 +262,7 @@ workrally canvas build-draft <canvas_id> --nodes '[...]'
 - **新 id → 追加**：已有画布中不存在的 id 会被添加
 - **未提及 → 保留**：已有节点不在传入列表中的，原样保留
 
-### 4.2 删除节点
+### 5.2 删除节点
 
 ```bash
 workrally canvas build-draft <canvas_id> --delete-node-ids "id1,id2"
@@ -247,7 +274,7 @@ workrally canvas build-draft <canvas_id> --delete-node-ids "id1,id2"
 workrally canvas build-draft <canvas_id> --nodes '[...]' --delete-node-ids "old1,old2"
 ```
 
-### 4.3 全量覆盖
+### 5.3 全量覆盖
 
 ```bash
 workrally canvas build-draft <canvas_id> --nodes '[...]' --mode overwrite
@@ -257,7 +284,7 @@ workrally canvas build-draft <canvas_id> --nodes '[...]' --mode overwrite
 
 > ⚠️ 全量覆盖会删除所有已有节点，包括其他用户的内容。在多人协作场景下应优先使用增量合并。
 
-### 4.4 从文件加载节点
+### 5.4 从文件加载节点
 
 ```bash
 workrally canvas build-draft <canvas_id> --file nodes.json
@@ -267,7 +294,7 @@ workrally canvas build-draft <canvas_id> --file nodes.json
 
 ---
 
-## 5. 常见工作流示例
+## 6. 常见工作流示例
 
 ### 场景 A：在画布上排列已有素材
 
@@ -280,6 +307,16 @@ workrally canvas build-draft <canvas_id> --nodes '[
   {"id":"n1","type":"image","position":{"x":0,"y":0},"data":{"asset":{"id":"<asset_id_1>"}},"style":{"width":512,"height":512}},
   {"id":"n2","type":"image","position":{"x":600,"y":0},"data":{"asset":{"id":"<asset_id_2>"}},"style":{"width":512,"height":512}}
 ]'
+```
+
+### 场景 A2：把已有图片连到视频生成器
+
+```bash
+# 1. 读取节点 ID 和已有连线
+workrally canvas get <canvas_id> -o json
+
+# 2. 连线。上游已有素材会填进视频生成器参考槽
+workrally canvas connect <canvas_id> --source <图片节点ID> --target <视频生成器节点ID>
 ```
 
 ### 场景 B：创建画板并放入多张图片
@@ -311,7 +348,7 @@ workrally canvas build-draft <canvas_id> \
 
 ---
 
-## 6. 服务端自动修正
+## 7. 服务端自动修正
 
 服务端会对传入的节点进行以下自动修正（不需要 Agent 操心）：
 

@@ -161,9 +161,12 @@ workrally canvas build-draft <canvas_id> --nodes '[...]'            # 同上，�
 workrally canvas build-draft <canvas_id> -d "id1,id2"               # 删除指定节点
 workrally canvas build-draft <canvas_id> -n '[...]' -d "old1"       # 同时增删改
 workrally canvas build-draft <canvas_id> -n '[...]' --mode overwrite  # 全量覆盖（清空后重建）
+workrally canvas get <canvas_id> -o json      # 拿节点 ID 和已有连线，连线前必做
+workrally canvas connect <canvas_id> --source <上游ID> --target <下游ID> [--source-slot <槽>]
+workrally canvas disconnect <canvas_id> --source <上游ID> --target <下游ID> [--source-slot <槽>]
 
 # === 任务查询 ===
-workrally generate task <task_id> [--poll]    # 查询/轮询生成任务状态
+workrally generate task <task_id> [--poll] [--canvas-id <canvas_id>]    # 查询/轮询；画布任务带 canvas-id 会写回占位并补填 pending 连线
 # 生图/生视频成功：output_type="assets"，产物在 output_assets
 # 提示词优化成功：output_type="text"，产物在 output_text（不要找 output_assets / output_products）
 
@@ -236,6 +239,7 @@ workrally shotlist get-result --story-id <sid> --type audio --watch
 4. **`build-draft` 实时协同**：写入后所有在线用户立即看到变更，默认增量合并（只传变更节点），支持多人并发安全操作
 5. **`build-draft` 节点校验**：8种节点类型各有必填字段，详见 [`canvas-guide.md`](references/canvas-guide.md)
 6. **AI 生成自动占位**：`generate image/video` 传入 `--project-id`（画布ID）后自动在画布创建占位节点，**无需**再手动 `build-draft`
+7. **画布连线**：先 `canvas get` 拿节点 ID，再用 `canvas connect` / `canvas disconnect`。不要根据标题猜 ID。上游还在生成时连线会返回 pending，完成后 `generate task --canvas-id` 自动补填
 7. **素材命名**：`--name` 传入"画布名_素材特征"（画布场景）或 prompt 关键词（非画布场景）
 8. **不确定参数时**用 `--help` 或 `tools describe` 自行探索
 9. **URL 白名单**：所有 URL 类参数（生图/生视频的 `--*-url` / `--*-assets` / `--*-images`、`asset create --url` 等）仅接受 WorkRally 官方媒资 URL。合法来源：① `workrally upload` 返回值 ② `asset get/search` 返回值（可直接传入） ③ 用户已提供的官方 URL。本地文件或第三方 URL 必须先 `workrally upload`。如遇"非法或已过期"提示，通过 `asset get/search` 重新获取即可。
